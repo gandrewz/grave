@@ -7,14 +7,15 @@
 - Build budget: GitHub Free gives $12 a month; Mac $0.062/min, Windows $0.010/min. Only VERSION changes trigger a build.
 
 ## Done
-HEAT, pad, five sources, auto gain, bypass, typed values, resizing, installers (install / update / roll back / uninstall tested), golden sound recordings.
+HEAT, undo/redo, A/B, pad, five sources, auto gain, bypass, typed values, resizing, installers (install / update / roll back / uninstall tested), golden sound recordings.
 
 ## Next
 0.2: THE CRYPT, PREMONITION (from `proto/premonition.py`), SPACE.
 
 ## Not done yet
-Undo/redo, A/B, presets, module lock, "upgrade sound" button (only matters once engine 2 exists), 1.0 Stable side-by-side install test.
+Presets, module lock, "upgrade sound" button (only matters once engine 2 exists), 1.0 Stable side-by-side install test.
 
 ## Known problems
+- 2026-12-30: every GitHub Actions job on this account (Linux, Mac, Windows) stays queued and never gets a machine, while GitHub's status page is all green. 0.1.0 is not published yet. Waiting for the owner to check billing and account notices.
 - Installers are unsigned, so macOS asks once per update.
 - Nobody has yet confirmed it inside Ableton Live on a real Mac.
