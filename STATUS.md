@@ -16,6 +16,6 @@ HEAT, undo/redo, A/B, pad, five sources, auto gain, bypass, typed values, resizi
 Presets, module lock, "upgrade sound" button (only matters once engine 2 exists), 1.0 Stable side-by-side install test.
 
 ## Known problems
-- 2026-12-30: every GitHub Actions job on this account (Linux, Mac, Windows) stays queued and never gets a machine, while GitHub's status page is all green. 0.1.0 is not published yet. Waiting for the owner to check billing and account notices.
+- 2026-12-30: every GitHub Actions job on this account (Linux, Mac, Windows) stays queued and never gets a machine, while GitHub's status page is all green. 0.1.0 is not published yet. Billing looks normal to the owner and making the repo public did not help, so the hold is on the account; the owner needs GitHub Support. Plan B: Codemagic (`codemagic.yaml`), same script `tools/ci_mac.sh`. Its API is api.codemagic.io with header x-auth-token; the .pkg is then published from the session with the GitHub REST API.
 - Installers are unsigned, so macOS asks once per update.
 - Nobody has yet confirmed it inside Ableton Live on a real Mac.

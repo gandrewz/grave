@@ -1,0 +1,10 @@
+# Backup Mac builder (500 free M2 minutes a month on a personal account). Started by hand or by API, never on every push.
+workflows:
+  mac:
+    name: GRAVE Mac
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    cache: { cache_paths: [ "$HOME/Library/Caches/ccache" ] }
+    scripts:
+      - { name: Build and test, script: tools/ci_mac.sh }
+    artifacts: [ "out/*.pkg", "out/*.txt" ]

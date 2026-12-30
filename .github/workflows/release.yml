@@ -12,30 +12,9 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - run: echo "VER=$(head -1 VERSION)" >> "$GITHUB_ENV"; brew install -q ccache || true
       - uses: actions/cache@v4
         with: { path: "~/Library/Caches/ccache", key: "mac-${{ github.sha }}", restore-keys: "mac-" }
-      - name: Build (Apple Silicon and Intel)
-        run: |
-          cmake -S . -B build -G Ninja "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_OBJC_COMPILER_LAUNCHER=ccache -DCMAKE_OBJCXX_COMPILER_LAUNCHER=ccache
-          cmake --build build --target GravePlugin_VST3 GravePlugin_AU grave_cli grave_plugin_check
-      - name: Engine and plugin tests
-        run: |
-          tools/run_tests.sh build/grave_cli
-          build/grave_cli golden check tests/golden-1.txt
-          if arch -x86_64 true 2>/dev/null; then arch -x86_64 build/grave_cli golden check tests/golden-1.txt; else echo "SKIP  Intel run: no Rosetta on this machine"; fi
-          build/grave_plugin_check tests/projects
-      - name: Installer
-        run: |
-          installer/mac/build_pkg.sh build/GravePlugin_artefacts/Release "$VER" Beta out
-          mkdir old; p=$(gh release list --exclude-drafts --limit 20 --json tagName -q '.[].tagName' | grep -vx "v$VER" | head -1 || true); [ -z "$p" ] || gh release download "$p" -p GRAVE-Beta.pkg -D old || true
-          installer/mac/test_install.sh out "$VER" old
-      - name: Installed plugin passes Apple's and Tracktion's validators
-        run: |
-          lipo -archs "/Library/Audio/Plug-Ins/VST3/GRAVE Beta.vst3/Contents/MacOS/GRAVE Beta"
-          sleep 2; auval -v aufx GrvB Grve | tail -5; test "${PIPESTATUS[0]}" = 0
-          curl -sLo pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip; unzip -q pv.zip
-          for f in "/Library/Audio/Plug-Ins/VST3/GRAVE Beta.vst3" "/Library/Audio/Plug-Ins/Components/GRAVE Beta.component"; do pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate "$f" > pv.log 2>&1 || { tail -60 pv.log; exit 1; }; tail -1 pv.log; done
+      - run: tools/ci_mac.sh
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: out, retention-days: 1 }
   publish:
