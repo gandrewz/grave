@@ -1,0 +1,6 @@
+#!/bin/bash
+# Removes the plugin only. Presets, settings and Ableton projects are never touched.
+rm -rf "/Library/Audio/Plug-Ins/VST3/@NAME@.vst3" "/Library/Audio/Plug-Ins/Components/@NAME@.component"
+pkgutil --forget "@ID@.pkg" >/dev/null 2>&1
+killall -9 AudioComponentRegistrar 2>/dev/null
+exit 0

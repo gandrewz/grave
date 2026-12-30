@@ -1,0 +1,80 @@
+# Changing the VERSION file on main builds, tests and publishes that version. Nothing else spends build minutes.
+name: release
+on:
+  push: { branches: [main], paths: [VERSION] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: release }
+env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "VER=$(head -1 VERSION)" >> "$GITHUB_ENV"; brew install -q ccache || true
+      - uses: actions/cache@v4
+        with: { path: "~/Library/Caches/ccache", key: "mac-${{ github.sha }}", restore-keys: "mac-" }
+      - name: Build (Apple Silicon and Intel)
+        run: |
+          cmake -S . -B build -G Ninja "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_OBJC_COMPILER_LAUNCHER=ccache -DCMAKE_OBJCXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --target GravePlugin_VST3 GravePlugin_AU grave_cli grave_plugin_check
+      - name: Engine and plugin tests
+        run: |
+          tools/run_tests.sh build/grave_cli
+          build/grave_cli golden check tests/golden-1.txt
+          if arch -x86_64 true 2>/dev/null; then arch -x86_64 build/grave_cli golden check tests/golden-1.txt; else echo "SKIP  Intel run: no Rosetta on this machine"; fi
+          build/grave_plugin_check tests/projects
+      - name: Installer
+        run: |
+          installer/mac/build_pkg.sh build/GravePlugin_artefacts/Release "$VER" Beta out
+          mkdir old; p=$(gh release list --exclude-drafts --limit 20 --json tagName -q '.[].tagName' | grep -vx "v$VER" | head -1 || true); [ -z "$p" ] || gh release download "$p" -p GRAVE-Beta.pkg -D old || true
+          installer/mac/test_install.sh out "$VER" old
+      - name: Installed plugin passes Apple's and Tracktion's validators
+        run: |
+          lipo -archs "/Library/Audio/Plug-Ins/VST3/GRAVE Beta.vst3/Contents/MacOS/GRAVE Beta"
+          sleep 2; auval -v aufx GrvB Grve | tail -5; test "${PIPESTATUS[0]}" = 0
+          curl -sLo pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip; unzip -q pv.zip
+          for f in "/Library/Audio/Plug-Ins/VST3/GRAVE Beta.vst3" "/Library/Audio/Plug-Ins/Components/GRAVE Beta.component"; do pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate "$f" > pv.log 2>&1 || { tail -60 pv.log; exit 1; }; tail -1 pv.log; done
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: out, retention-days: 1 }
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build
+        shell: bash
+        run: |
+          echo "VER=$(head -1 VERSION | tr -d '\r')" >> "$GITHUB_ENV"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl
+          cmake --build build --target GravePlugin_VST3 grave_cli grave_plugin_check
+      - name: Engine and plugin tests
+        shell: bash
+        run: |
+          tools/run_tests.sh build/grave_cli.exe
+          build/grave_cli.exe golden check tests/golden-1.txt
+          build/grave_plugin_check.exe tests/projects
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"; if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp "/DVer=$env:VER" "/DSrc=$PWD\build\GravePlugin_artefacts\Release\VST3\GRAVE Beta.vst3" /O"$PWD\out" installer\windows\grave.iss; if ($LASTEXITCODE) { exit 1 }
+          mkdir old | Out-Null; $p = gh release list --exclude-drafts --limit 20 --json tagName -q '.[].tagName' | Where-Object { $_ -ne "v$env:VER" } | Select-Object -First 1
+          if ($p) { gh release download $p -p GRAVE-Beta-Setup.exe -D old }; $global:LASTEXITCODE = 0
+          installer\windows\test_install.ps1 "$PWD\out\GRAVE-Beta-Setup.exe" $env:VER "$PWD\old"; if ($LASTEXITCODE) { exit 1 }
+          curl.exe -sLo pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip; Expand-Archive pv.zip .
+          $q = Start-Process .\pluginval.exe "--strictness-level 10 --validate `"$env:CommonProgramFiles\VST3\GRAVE Beta.vst3`"" -Wait -PassThru -RedirectStandardOutput pv.log; if ($q.ExitCode) { Get-Content pv.log -Tail 60; exit 1 }; "PASS  pluginval strictness 10"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: out, retention-days: 1 }
+  publish:
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dl }
+      - run: |
+          VER=$(head -1 VERSION); awk '/^## /{n++} n==1' CHANGES.md | tail -n +2 > notes.md
+          gh release create "v$VER" dl/mac/*.pkg dl/windows/*.exe --title "GRAVE $VER" --notes-file notes.md --latest --target "$GITHUB_SHA"

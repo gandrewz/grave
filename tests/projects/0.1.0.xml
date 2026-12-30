@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<GRAVE engineVersion="1" savedWith="0.1.0">
+  <PARAM id="autogain" value="0.0"/>
+  <PARAM id="bypass" value="0.0"/>
+  <PARAM id="character" value="0.8100000023841858"/>
+  <PARAM id="depth" value="0.6600000262260437"/>
+  <PARAM id="drift" value="0.2000000029802322"/>
+  <PARAM id="mix" value="1.0"/>
+  <PARAM id="output" value="-4.5"/>
+  <PARAM id="source" value="3.0"/>
+</GRAVE>

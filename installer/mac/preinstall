@@ -1,0 +1,11 @@
+#!/bin/bash
+# Never replace a plugin underneath a running Ableton Live.
+running() { pgrep -f 'Ableton Live.*\.app/Contents/MacOS/Live' >/dev/null; }
+while running; do
+  if [ -n "$COMMAND_LINE_INSTALL" ]; then echo "Ableton Live is open. Quit it and run this again."; exit 1; fi
+  uid=$(stat -f %u /dev/console)
+  a=$(launchctl asuser "$uid" sudo -u "#$uid" osascript -e 'button returned of (display dialog "Ableton Live is open. Save your song, quit Live, then click Continue." with title "@NAME@" buttons {"Cancel", "Continue"} default button "Continue")' 2>/dev/null) || exit 1
+  [ "$a" = Continue ] || exit 1
+  sleep 1
+done
+exit 0
