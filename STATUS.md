@@ -9,7 +9,9 @@
 - Build budget: GitHub Free gives $12 a month; Mac $0.062/min, Windows $0.010/min. Only VERSION changes trigger a build.
 
 ## Done
-HEAT, undo/redo, A/B, pad, five sources, auto gain, bypass, typed values, resizing, installers (install / update / roll back / uninstall tested), golden sound recordings.
+HEAT, undo/redo, A/B, pad, five sources, auto gain, bypass, typed values, resizing, golden sound recordings.
+
+Installer scripts are written but have never run on a Mac or Windows machine.
 
 ## Next
 First a tiny test `.amxd` that opens in Grave's Live, then HEAT, then THE CRYPT, PREMONITION (from `proto/premonition.py`), SPACE.

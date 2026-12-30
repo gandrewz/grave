@@ -1,7 +1,7 @@
 # GRAVE rules
 Effect plugin for Ableton Live by the artist Grave. Private, for Grave and friends. **Grave uses a Mac**: the Mac build is the one that must work; Windows is for friends. Read HANDOFF.md and STATUS.md first, keep them current.
 
-**Delivery (Grave's decision, 2026-12-30): files only.** Send a file in the chat; Grave drags it into Ableton; updating means replacing the file. No installers, download pages, build services, sign-ups or keys. Route: a Max for Live device (`.amxd`). The C++ plugin stays as the reference engine. Never say a device works until Grave has opened it in Live.
+**Delivery (Grave's decision, 2026-12-30): files only.** Send a file in the chat; Grave drags it into Ableton; updating means replacing the file. No installers, download pages, build services, sign-ups or keys. Proposed route (Claude's, depends on which Live edition Grave has): a Max for Live device (`.amxd`). The C++ plugin stays as the reference engine. Never say a device works until Grave has opened it in Live.
 
 **Promise.** Impossible / instant (sound in 10 s, new idea in 60 s) / mine (one dark world). Cut what serves none.
 **Sound.** DUSK: warm, drifting, wide, drenched, dry punchy drums, heavy sub. CHROME: blown-out, icy, clipped, loud. No artist names in the plugin.
