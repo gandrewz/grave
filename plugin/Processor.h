@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Heat.h"
+#include "History.h"
 
 // Parameter IDs are permanent from the first Stable release. Never rename or reuse one.
 namespace ids {
@@ -42,6 +43,7 @@ public:
 
     juce::AudioProcessorValueTreeState state;
     Trace trace;
+    History history { *this, getBypassParameter() }; // after 'state': it watches those parameters
     std::atomic<int> editorWidth { 760 };
     int engineVersion() const { return songEngine.load(); } // the sound this song was made with
 

@@ -83,6 +83,7 @@ void GraveProcessor::getStateInformation (MemoryBlock& dest)
     auto t = state.copyState();
     t.setProperty ("engineVersion", songEngine.load(), nullptr);
     t.setProperty ("savedWith", JucePlugin_VersionString, nullptr);
+    t.setProperty ("compare", history.save(), nullptr);
     t.setProperty ("width", editorWidth.load(), nullptr);
     if (auto xml = t.createXml()) copyXmlToBinary (*xml, dest);
 }
@@ -95,6 +96,7 @@ void GraveProcessor::setStateInformation (const void* data, int size)
         songEngine = jlimit (1, grave::Heat::kEngineVersion, (int) t.getProperty ("engineVersion", 1));
         editorWidth = jlimit (570, 1520, (int) t.getProperty ("width", 760));
         state.replaceState (t);
+        history.load (t.getProperty ("compare").toString());
     }
 }
 

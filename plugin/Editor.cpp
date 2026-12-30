@@ -40,7 +40,7 @@ void GraveLook::drawButtonText (Graphics& g, TextButton& b, bool over, bool)
 {
     const bool link = b.getComponentID() == "link";
     g.setFont (sansFont ((link ? 12.5f : 13.5f) * scale, ! link));
-    g.setColour (link ? (over ? platinum : dim) : b.getToggleState() ? ground : silver);
+    g.setColour (link ? (over ? platinum : dim) : (b.getToggleState() ? ground : silver).withMultipliedAlpha (b.isEnabled() ? 1.f : 0.4f));
     g.drawText (b.getButtonText(), b.getLocalBounds(), link ? Justification::centredRight : Justification::centred);
 }
 
@@ -78,7 +78,9 @@ void Pad::mouseDrag (const MouseEvent& e)
 void Pad::mouseUp (const MouseEvent&) { if (dragging) { ax.endGesture(); ay.endGesture(); dragging = false; repaint(); } }
 void Pad::mouseDoubleClick (const MouseEvent&)
 {
-    for (auto& id : { ids::character, ids::depth }) if (auto* p = proc.state.getParameter (id)) { p->beginChangeGesture(); p->setValueNotifyingHost (p->getDefaultValue()); p->endChangeGesture(); }
+    ax.beginGesture(); ay.beginGesture(); // one undo step for both
+    ax.setValueAsPartOfGesture (proc.state.getParameter (ids::character)->getDefaultValue()); ay.setValueAsPartOfGesture (proc.state.getParameter (ids::depth)->getDefaultValue());
+    ax.endGesture(); ay.endGesture();
 }
 
 void Pad::paint (Graphics& g)
@@ -138,21 +140,29 @@ GraveEditor::GraveEditor (GraveProcessor& p) : AudioProcessorEditor (p), proc (p
     bypass.setTooltip ("Hear the untouched original.");
     aAuto = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment> (proc.state, ids::autogain, autoGain);
     aBypass = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment> (proc.state, ids::bypass, bypass);
+    for (auto* b : { &undo, &redo, &slotA, &slotB }) addAndMakeVisible (b);
+    undo.setTooltip ("Take back your last move in GRAVE."); redo.setTooltip ("Bring it back.");
+    slotA.setTooltip ("Two versions of your settings. Change one, then switch to compare."); slotB.setTooltip (slotA.getTooltip());
+    undo.onClick = [this] { proc.history.undo(); }; redo.onClick = [this] { proc.history.redo(); };
+    slotA.onClick = [this] { proc.history.select (false); }; slotB.onClick = [this] { proc.history.select (true); };
     latest.setComponentID ("link"); latest.setTooltip ("Opens the GRAVE download page in your browser."); addAndMakeVisible (latest);
     latest.onClick = [] { URL (GRAVE_RELEASE_URL).launchInDefaultBrowser(); };
 
     setResizable (true, true); getConstrainer()->setFixedAspectRatio (760.0 / 500.0); setResizeLimits (570, 375, 1520, 1000);
     const int w = proc.editorWidth.load(); setSize (w, roundToInt (w * 500.0 / 760.0));
-    startTimerHz (30);
+    refresh(); startTimerHz (30);
 }
 
 GraveEditor::~GraveEditor() { stopTimer(); setLookAndFeel (nullptr); }
 
-void GraveEditor::timerCallback()
+void GraveEditor::timerCallback() { if (isShowing()) refresh(); }
+
+void GraveEditor::refresh()
 {
-    if (! isShowing()) return;
     const int h = proc.trace.head.load(); if (h != lastHead) { lastHead = h; pad.repaint(); }
     if (bypass.getToggleState() != lastBypass) { lastBypass = ! lastBypass; pad.setAlpha (lastBypass ? 0.45f : 1.f); }
+    undo.setEnabled (proc.history.canUndo()); redo.setEnabled (proc.history.canRedo());
+    slotA.setToggleState (! proc.history.onB(), dontSendNotification); slotB.setToggleState (proc.history.onB(), dontSendNotification);
     String t; // plain-language help for whatever is under the mouse
     for (auto* c = Desktop::getInstance().getMainMouseSource().getComponentUnderMouse(); c != nullptr && c != this; c = c->getParentComponent())
         if (isParentOf (c)) if (auto* tc = dynamic_cast<TooltipClient*> (c)) if (t = tc->getTooltip(); t.isNotEmpty()) break;
@@ -165,7 +175,7 @@ void GraveEditor::paint (Graphics& g)
     g.setColour (GraveLook::platinum); g.setFont (look.serifFont (38 * s).withExtraKerningFactor (0.14f));
     g.drawText ("GRAVE", Rectangle<float> (24 * s, 14 * s, 260 * s, 44 * s), Justification::centredLeft);
     g.setFont (look.sansFont (12.5f * s)); g.setColour (GraveLook::dim);
-    g.drawText (String (GRAVE_CHANNEL_NAME) == "Beta" ? "Beta " JucePlugin_VersionString : JucePlugin_VersionString, Rectangle<float> (330 * s, 14 * s, 160 * s, 44 * s), Justification::centredRight);
+    g.drawText (String (GRAVE_CHANNEL_NAME) == "Beta" ? "Beta " JucePlugin_VersionString : JucePlugin_VersionString, Rectangle<float> (516 * s, 14 * s, 90 * s, 44 * s), Justification::centredLeft);
     g.setFont (look.sansFont (12.5f * s, true)); g.setColour (GraveLook::silver);
     g.drawText ("Source", Rectangle<float> (516 * s, 68 * s, 220 * s, 18 * s), Justification::centredLeft);
     for (auto* k : { &drift, &mix, &output }) g.drawText (k->getName(), k->getBounds().toFloat().withHeight (18 * s).translated (0, -19 * s), Justification::centred);
@@ -182,5 +192,6 @@ void GraveEditor::resized()
     drift.setBounds (r (514, 212, 74, 96)); mix.setBounds (r (589, 212, 74, 96)); output.setBounds (r (664, 212, 74, 96));
     for (auto* k : { &drift, &mix, &output }) { k->setTextBoxStyle (Slider::TextBoxBelow, false, roundToInt (74 * s), roundToInt (22 * s)); k->sendLookAndFeelChange(); }
     autoGain.setBounds (r (516, 340, 220, 34)); bypass.setBounds (r (516, 382, 220, 34));
-    latest.setBounds (r (576, 20, 160, 32));
+    undo.setBounds (r (264, 22, 56, 28)); redo.setBounds (r (325, 22, 56, 28)); slotA.setBounds (r (424, 22, 32, 28)); slotB.setBounds (r (460, 22, 32, 28));
+    latest.setBounds (r (606, 20, 130, 32));
 }

@@ -16,6 +16,15 @@ int main (int argc, char** argv)
     bool same = true; for (auto& id : { ids::source, ids::character, ids::depth, ids::drift, ids::mix, ids::output, ids::autogain, ids::bypass }) same = same && std::abs (p->state.getRawParameterValue (id)->load() - q->state.getRawParameterValue (id)->load()) < 1e-4f;
     check (same, "a saved song recalls every setting"); check (q->engineVersion() == 1, "sound-engine version is stored with the song");
 
+    { // undo, redo, A/B
+        std::unique_ptr<AudioProcessor> h (createPluginFilter()); auto* g = dynamic_cast<GraveProcessor*> (h.get()); auto* d = g->state.getParameter (ids::depth);
+        auto move = [&] (float v) { d->beginChangeGesture(); d->setValueNotifyingHost (v); d->endChangeGesture(); }; auto at = [&] (float v) { return std::abs (d->getValue() - v) < 1e-5f; };
+        move (.7f); move (.9f); g->history.undo(); bool u = at (.7f); g->history.undo(); u = u && at (.4f) && ! g->history.canUndo(); g->history.redo(); g->history.redo(); check (u && at (.9f) && ! g->history.canRedo(), "undo and redo");
+        d->setValueNotifyingHost (.2f); g->history.undo(); check (at (.7f), "automation does not create undo steps"); g->history.redo();
+        move (.9f); g->history.select (true); move (.1f); g->history.select (false); const bool ab = at (.9f); g->history.select (true); check (ab && at (.1f), "A/B keeps two versions");
+        MemoryBlock s; g->getStateInformation (s); std::unique_ptr<AudioProcessor> h2 (createPluginFilter()); auto* g2 = dynamic_cast<GraveProcessor*> (h2.get()); g2->setStateInformation (s.getData(), (int) s.getSize()); auto* d2 = g2->state.getParameter (ids::depth);
+        const bool onB = g2->history.onB() && std::abs (d2->getValue() - .1f) < 1e-4f; g2->history.select (false); check (onB && std::abs (d2->getValue() - .9f) < 1e-4f, "both versions are saved with the song");
+    }
     const File dir = File::getCurrentWorkingDirectory().getChildFile (args.size() > 0 ? args[0].text : String ("tests/projects")); int songs = 0;
     for (auto& f : dir.findChildFiles (File::findFiles, false, "*.xml")) { // settings saved by every past release must still load
         auto xml = parseXML (f); if (xml == nullptr) { check (false, "reads " + f.getFileName()); continue; }
@@ -33,6 +42,7 @@ int main (int argc, char** argv)
         for (int k = 0; k < 100; ++k) { for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) x.setSample (c, i, 0.3f * std::sin ((float) (k * 512 + i) * 0.02f) + 0.1f * r.nextFloat()); y.makeCopyOf (x); q->processBlock (x, mb); h.setParams (hp); h.process (y.getArrayOfWritePointers(), 2, 512); for (int i = 0; i < 512; ++i) e = jmax (e, std::abs (x.getSample (0, i) - y.getSample (0, i))); }
         check (e < 1e-6f, "plugin output equals the tested engine @ " + String (sr) + " (diff " + String (e) + ")"); check (q->getLatencySamples() == h.latency(), "reported latency is right: " + String (q->getLatencySamples()));
     }
+    if (args.size() > 1) { auto* d = q->state.getParameter (ids::depth); d->beginChangeGesture(); d->setValueNotifyingHost (.6f); d->endChangeGesture(); }
     if (args.size() > 1) for (int w : { 760, 1520 }) {
         AudioBuffer<float> x (2, 512); MidiBuffer mb; Random r (4); set (*q, ids::source, 0); set (*q, ids::autogain, 1); q->prepareToPlay (48000, 512);
         for (int k = 0; k < 500; ++k) { for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) { const float t = (float) (k * 512 + i) / 48000.f, bt = std::fmod (t, 0.5f); x.setSample (c, i, (0.6f * std::exp (-bt * 9) + 0.06f) * std::sin (t * 1300) ); } q->processBlock (x, mb); }

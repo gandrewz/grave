@@ -40,10 +40,12 @@ public:
     void resized() override;
 private:
     void timerCallback() override;
+    void refresh();
     GraveProcessor& proc; GraveLook look;
     Pad pad;
     juce::OwnedArray<juce::TextButton> sources;
     juce::Slider drift, mix, output;
+    juce::TextButton undo { "Undo" }, redo { "Redo" }, slotA { "A" }, slotB { "B" };
     juce::TextButton autoGain { "Auto Gain" }, bypass { "Bypass" }, latest { "Get latest version" };
     juce::ParameterAttachment sourceAttach;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> aDrift, aMix, aOutput;
