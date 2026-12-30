@@ -38,7 +38,18 @@ jobs:
           for f in "/Library/Audio/Plug-Ins/VST3/GRAVE Beta.vst3" "/Library/Audio/Plug-Ins/Components/GRAVE Beta.component"; do pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate "$f" > pv.log 2>&1 || { tail -60 pv.log; exit 1; }; tail -1 pv.log; done
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: out, retention-days: 1 }
-  windows:
+  publish:
+    needs: mac
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac, path: dl/mac }
+      - run: |
+          VER=$(head -1 VERSION); awk '/^## /{n++} n==1' CHANGES.md | tail -n +2 > notes.md
+          gh release create "v$VER" dl/mac/*.pkg --title "GRAVE $VER" --notes-file notes.md --latest --target "$GITHUB_SHA"
+  windows: # for friends; added to the release afterwards, so it can never delay the Mac version
+    needs: publish
     runs-on: windows-2022
     timeout-minutes: 35
     steps:
@@ -66,15 +77,5 @@ jobs:
           installer\windows\test_install.ps1 "$PWD\out\GRAVE-Beta-Setup.exe" $env:VER "$PWD\old"; if ($LASTEXITCODE) { exit 1 }
           curl.exe -sLo pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip; Expand-Archive pv.zip .
           $q = Start-Process .\pluginval.exe "--strictness-level 10 --validate `"$env:CommonProgramFiles\VST3\GRAVE Beta.vst3`"" -Wait -PassThru -RedirectStandardOutput pv.log; if ($q.ExitCode) { Get-Content pv.log -Tail 60; exit 1 }; "PASS  pluginval strictness 10"
-      - uses: actions/upload-artifact@v4
-        with: { name: windows, path: out, retention-days: 1 }
-  publish:
-    needs: [mac, windows]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { path: dl }
-      - run: |
-          VER=$(head -1 VERSION); awk '/^## /{n++} n==1' CHANGES.md | tail -n +2 > notes.md
-          gh release create "v$VER" dl/mac/*.pkg dl/windows/*.exe --title "GRAVE $VER" --notes-file notes.md --latest --target "$GITHUB_SHA"
+      - shell: bash
+        run: gh release upload "v$VER" out/GRAVE-Beta-Setup.exe --clobber
