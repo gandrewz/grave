@@ -1,6 +1,8 @@
 # STATUS (read this first; "continue GRAVE" starts here)
 **Now (2026-12-30): the VST3/AU release route is scrapped. GRAVE moves to a Max for Live file; see HANDOFF.md.** Sections below about releases, installers and builds describe the old route. Nothing was ever published.
 
+**Grave has Live Suite**, so Max for Live is confirmed as the route. First test file: `m4l/build_test.py` writes `GRAVE Test.amxd` (gen~ gain, one knob). Sent 2026-12-30, NOT yet confirmed to open in Live. The container layout was written from memory, so the header is the first suspect if it fails.
+
 **Reference engine:** HEAT 0.1.0. **Owner's machine: Mac.** Audience: Grave and friends, private, no formality needed.
 
 ## How to work

@@ -4,10 +4,10 @@ I'm Grave, an artist making an album in Ableton Live with Serum 2, on a **Mac**.
 
 **New rule, most important: I install by file only.** You send me a file in this chat, I drag it into Ableton. To update, I replace the file. No GitHub pages, build services, sign-ups, keys, installers, security warnings or terminals. Don't ask me to set up any service.
 
-**So: change GRAVE from a VST3/AU plugin to a Max for Live device (`.amxd`).** A normal Mac plugin has to be compiled on a real Mac, which is what caused all the trouble. A Max for Live device is one file that needs no compiling. It needs Live **Suite**, or Standard with the Max for Live add-on. Ask me which Live I have first if I haven't said.
+**So: change GRAVE from a VST3/AU plugin to a Max for Live device (`.amxd`).** A normal Mac plugin has to be compiled on a real Mac, which is what caused all the trouble. A Max for Live device is one file that needs no compiling. I have Live **Suite**, which includes Max for Live. Friends need Suite too, or Standard with the add-on.
 
 ## Do this first, in order
-1. Send one tiny test device: the GRAVE name, one knob, sound passing through. Confirm it opens in my Live **before** building more. The file format is undocumented and can't be tested from the cloud, so never tell me a device works until I've opened it.
+1. `m4l/build_test.py` makes a tiny test device. Ask me whether it opened, or send it again: the GRAVE name, one knob, sound passing through. Confirm it opens in my Live **before** building more. The file format is undocumented and can't be tested from the cloud, so never tell me a device works until I've opened it.
 2. Once it opens, move HEAT into it (gen~ code, following `engine/Heat.cpp`) and send that.
 3. Then THE CRYPT and PREMONITION, which are the make-or-break features.
 
